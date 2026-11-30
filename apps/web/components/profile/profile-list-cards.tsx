@@ -31,7 +31,15 @@ const experienceFields: FieldSpec<ExperienceEntry>[] = [
 const educationFields: FieldSpec<EducationEntry>[] = [
   { key: "degree", label: "Diplôme" },
   { key: "institution", label: "Établissement" },
-  { type: "date", key: "date", legacyKey: "year", label: "Date" },
+  {
+    type: "period",
+    key: "start",
+    label: "Période",
+    endKey: "end",
+    currentKey: "current",
+    legacyStartKey: "year",
+    legacyDateKey: "date",
+  },
   { key: "honors", label: "Mention" },
   { key: "description", label: "Description", type: "multiline" },
 ]

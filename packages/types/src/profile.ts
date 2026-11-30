@@ -24,11 +24,14 @@ export interface PromptSafeProfileSections {
     year: string;
   }>;
   education: Array<{
+    current?: boolean;
     date?: string;
     description?: string;
     degree: string;
+    end?: string;
     honors: string;
     institution: string;
+    start?: string;
     year: string;
   }>;
   experiences: Array<{

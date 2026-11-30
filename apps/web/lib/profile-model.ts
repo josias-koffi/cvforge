@@ -10,11 +10,14 @@ export type ExperienceEntry = {
   start?: string
 }
 export type EducationEntry = {
+  current?: boolean
   date?: string
   description: string
   degree: string
+  end?: string
   honors: string
   institution: string
+  start?: string
   year: string
 }
 export type CertificationEntry = { date?: string; issuer: string; title: string; year: string }

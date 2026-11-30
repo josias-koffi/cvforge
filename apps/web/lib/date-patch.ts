@@ -1,4 +1,10 @@
-import { formatPartialDate, formatPeriod, resolvePeriodText, type Locale } from "@cvforge/types"
+import {
+  educationDateText,
+  formatPartialDate,
+  formatPeriod,
+  resolvePeriodText,
+  type Locale,
+} from "@cvforge/types"
 
 export type DateSpecKeys = { key: string; legacyKey: string }
 export type PeriodSpecKeys = {
@@ -7,6 +13,12 @@ export type PeriodSpecKeys = {
   /** Absent : l'ancien champ unique (profil) reçoit la période complète. */
   legacyEndKey?: string
   legacyStartKey: string
+  /**
+   * Formation : l'ancienne date unique structurée. Elle sert de date de fin tant
+   * qu'aucune période n'est saisie, puis suit la fin ; l'ancien texte se lit
+   * alors « 2023 – En cours ».
+   */
+  legacyDateKey?: string
 }
 export type PeriodChange = { current?: boolean; end?: string; start?: string }
 
@@ -23,7 +35,7 @@ export function periodPatch(
 ) {
   const next = {
     current: change.current ?? item[spec.currentKey] === true,
-    end: change.end ?? String(item[spec.endKey] ?? ""),
+    end: change.end ?? String(item[spec.endKey] || periodLegacyEnd(spec, item)),
     start: change.start ?? String(item[spec.startKey] ?? ""),
   }
   if (next.current) next.end = ""
@@ -32,7 +44,10 @@ export function periodPatch(
     [spec.endKey]: next.end,
     [spec.startKey]: next.start,
   }
-  if (spec.legacyEndKey) {
+  if (spec.legacyDateKey) {
+    patch[spec.legacyDateKey] = next.end
+    patch[spec.legacyStartKey] = educationDateText({ ...next, year: "" }, locale)
+  } else if (spec.legacyEndKey) {
     const text = resolvePeriodText(next, "", "", locale)
     patch[spec.legacyStartKey] = text.start
     patch[spec.legacyEndKey] = text.end
@@ -40,4 +55,10 @@ export function periodPatch(
     patch[spec.legacyStartKey] = formatPeriod(next, locale)
   }
   return patch
+}
+
+/** L'ancienne date unique d'une formation, tant qu'aucune période n'a été saisie. */
+export function periodLegacyEnd(spec: PeriodSpecKeys, item: Record<string, unknown>) {
+  const hasPeriod = Boolean(item[spec.endKey] || item[spec.currentKey] === true)
+  return spec.legacyDateKey && !hasPeriod ? String(item[spec.legacyDateKey] ?? "") : ""
 }

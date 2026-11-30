@@ -50,4 +50,28 @@ describe("date patches", () => {
       period: "2019 – 2021",
     })
   })
+
+  const education = {
+    currentKey: "current",
+    endKey: "end",
+    legacyDateKey: "date",
+    legacyStartKey: "year",
+    startKey: "start",
+  }
+
+  it("turns a training's single date into its end, and reads ongoing ones as in progress", () => {
+    const item = { date: "2020-06", year: "juin 2020" }
+    expect(periodPatch(education, item, { start: "2018-09" }, "fr")).toMatchObject({
+      date: "2020-06",
+      end: "2020-06",
+      start: "2018-09",
+      year: "septembre 2018 – juin 2020",
+    })
+    expect(periodPatch(education, item, { start: "2024-09", current: true }, "fr")).toMatchObject({
+      current: true,
+      date: "",
+      end: "",
+      year: "septembre 2024 – En cours",
+    })
+  })
 })

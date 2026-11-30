@@ -38,11 +38,14 @@ export interface ExperienceItemProps {
 }
 
 export interface EducationItemProps {
+  current?: boolean;
   date?: string;
   description: string;
   degree: string;
+  end?: string;
   institution: string;
   mention: string;
+  start?: string;
   year: string;
 }
 

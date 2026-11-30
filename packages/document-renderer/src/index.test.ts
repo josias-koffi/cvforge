@@ -234,4 +234,16 @@ describe("structured dates", () => {
     });
     expect(html).toContain("Été 2019 – Hiver 2021");
   });
+  it("shows a training's period, an ongoing one as in progress", () => {
+    const content: CVDocumentContent = {
+      ...cvContent,
+      education: [
+        { ...cvContent.education[0], current: true, start: "2024-09", year: "2024" },
+      ],
+    };
+    expect(renderCvPdfHtml(content)).toContain("septembre 2024 – En cours");
+    expect(renderCvPdfHtml({ ...content, language: "en" })).toContain(
+      "Sep 2024 – In progress",
+    );
+  });
 });

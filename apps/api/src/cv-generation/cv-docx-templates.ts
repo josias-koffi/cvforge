@@ -4,7 +4,7 @@ import {
   sanitizeHref,
 } from "@cvforge/document-renderer";
 import type { CandidateIdentity, CVDocumentContent, LetterDocumentContent } from "@cvforge/types";
-import { experienceDateTexts, singleDateText } from "@cvforge/types";
+import { educationDateText, experienceDateTexts, singleDateText } from "@cvforge/types";
 import {
   AlignmentType,
   Document,
@@ -123,7 +123,7 @@ export function renderCvDocx(content: CVDocumentContent) {
     content.education.forEach((education) => {
       children.push(
         paragraph(
-          `${education.degree} - ${education.institution} (${singleDateText(education, locale)})`,
+          `${education.degree} - ${education.institution} (${educationDateText(education, locale)})`,
           { bold: true },
         ),
       );

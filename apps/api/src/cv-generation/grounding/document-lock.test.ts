@@ -36,6 +36,27 @@ describe("lockEducation", () => {
     year: "2018",
   };
 
+  it("carries the profile's period, an ongoing training as in progress", () => {
+    const { education } = lockEducation(
+      [
+        {
+          degree: "Master Informatique",
+          description: "",
+          institution: "Sorbonne",
+          mention: "",
+          year: "2026",
+        },
+      ],
+      [{ ...source, current: true, start: "2025-09" }],
+      "fr",
+    );
+    expect(education[0]).toMatchObject({
+      current: true,
+      start: "2025-09",
+      year: "septembre 2025 – En cours",
+    });
+  });
+
   it("rewrites degree, school, year and honours from the profile", () => {
     const { education } = lockEducation(
       [
@@ -88,13 +109,19 @@ describe("lockEducation", () => {
 describe("groundCertifications", () => {
   it("keeps only certifications listed in the profile", () => {
     const index = makeIndex({
-      certifications: [{ issuer: "Amazon", title: "AWS Cloud Practitioner", year: "2023" }],
+      certifications: [
+        { issuer: "Amazon", title: "AWS Cloud Practitioner", year: "2023" },
+      ],
     });
 
     const { certifications, removals } = groundCertifications(
       [
         { issuer: "Amazon", title: "AWS Cloud Practitioner", year: "2023" },
-        { issuer: "CNCF", title: "Certified Kubernetes Administrator", year: "2024" },
+        {
+          issuer: "CNCF",
+          title: "Certified Kubernetes Administrator",
+          year: "2024",
+        },
       ],
       index,
     );
@@ -117,7 +144,11 @@ describe("groundProjects", () => {
     const { projects, removals } = groundProjects(
       [
         { description: "Un agrégateur RSS", title: "Veille Tech", url: "" },
-        { description: "Inventé de toutes pièces", title: "SaaS Analytics", url: "" },
+        {
+          description: "Inventé de toutes pièces",
+          title: "SaaS Analytics",
+          url: "",
+        },
       ],
       index,
     );

@@ -15,6 +15,7 @@ import type {
 } from "@cvforge/types";
 import type { Locale } from "@cvforge/types";
 import {
+  educationDateFields,
   formatPartialDate,
   formatPeriod,
   isLocale,
@@ -325,7 +326,7 @@ function normalizeEducation(
     degree: toStr(item.degree),
     institution: toStr(item.institution),
     mention: toStr(item.mention),
-    ...singleDate(item, locale),
+    ...educationDateFields(item, locale),
   }));
 }
 

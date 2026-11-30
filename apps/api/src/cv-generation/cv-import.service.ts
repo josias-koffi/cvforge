@@ -43,7 +43,8 @@ Règles impératives :
 3. Si une information manque, retourne une chaine vide ou un tableau vide.
 4. Garde uniquement les donnees professionnelles utiles a un profil de base.
 5. drivingLicenses : uniquement les categories de permis de conduire ecrites dans le CV, en codes (ex. "Permis B" -> "B", "permis A et B" -> ["A", "B"]).
-6. Retourne UNIQUEMENT un JSON valide avec cette structure exacte :
+6. education[].year : la periode complete telle qu'ecrite (ex. "2019 - 2021", "2023 - en cours"), pas seulement l'annee du diplome.
+7. Retourne UNIQUEMENT un JSON valide avec cette structure exacte :
 {
   "headline": "",
   "identity": {
@@ -143,7 +144,8 @@ function normalizeImportedProfile(raw: RawImportedProfile): ImportedCvProfilePat
             degree: normalizeText(entry.degree, 120),
             honors: normalizeText(entry.honors, 120),
             institution: normalizeText(entry.institution, 120),
-            year: normalizeText(entry.year, 16),
+            // A period such as "sept. 2023 – En cours" no longer fits in 16.
+            year: normalizeText(entry.year, 60),
           }))
         : [],
       experiences: Array.isArray(sections.experiences)
