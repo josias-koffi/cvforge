@@ -14,6 +14,8 @@ import {
 import { and, eq, gt, lt, sql } from "drizzle-orm";
 import type { AiUsageRecorder } from "../../ai/ai-usage";
 import { recordUsage } from "../../ai/ai-usage";
+import { priceAnthropicUsage } from "../../ai/anthropic.pricing";
+import { buildLlmCall } from "../../ai/llm-model.factory";
 import type { FeatureModelLookup } from "../../ai/feature-models/feature-model.router";
 import type { OpenRouterConfig } from "../../ai/openrouter.config";
 import type { ApplicationsService } from "../../applications/applications.service";
@@ -21,6 +23,7 @@ import type { CreditsService } from "../../credits/credits.service";
 import type { Database } from "../../database/database.types";
 import { formFillSessions } from "../../database/schema";
 import type { AgentPrincipal } from "../agent-tokens.service";
+import { relayToAnthropic } from "./form-fill.anthropic";
 
 export const FORM_FILL_COST = AI_CREDIT_COSTS[AI_CREDIT_ACTION_FORM_FILL];
 export const FORM_FILL_MAX_CALLS = 60;
@@ -117,7 +120,7 @@ export class FormFillService {
       models: FeatureModelLookup;
       openRouter: Pick<
         OpenRouterConfig,
-        "apiKey" | "baseUrl" | "enableZdrChat"
+        "anthropicApiKey" | "apiKey" | "baseUrl" | "enableZdrChat"
       >;
       usage: AiUsageRecorder;
       fetchFn?: typeof fetch;
@@ -186,10 +189,61 @@ export class FormFillService {
     }
 
     const target = await this.deps.models.targetFor("form_fill");
+    // The admin's Claude choice applies when the key is there (ADR-030).
+    if (target?.provider === "anthropic" && this.deps.openRouter.anthropicApiKey) {
+      return this.relayAnthropic(target.model, request);
+    }
     const model =
       target?.provider === "openrouter"
         ? target.model
         : FORM_FILL_DEFAULT_MODEL;
+    return this.relayOpenRouter(model, request);
+  }
+
+  private async relayAnthropic(model: string, request: ChatRequest) {
+    const started = this.now().getTime();
+    try {
+      const call = buildLlmCall(this.deps.openRouter, "anthropic", model, {
+        feature: "form_fill",
+        maxTokens: MAX_OUTPUT_TOKENS,
+      });
+      const result = await relayToAnthropic(call, model, request);
+      this.record({
+        completionTokens: result.completionTokens,
+        costUsd: priceAnthropicUsage(model, result.promptTokens, result.completionTokens),
+        durationMs: this.now().getTime() - started,
+        model,
+        promptTokens: result.promptTokens,
+        provider: "anthropic",
+        status: "ok",
+      });
+      return result.body;
+    } catch (error) {
+      this.record({
+        completionTokens: 0,
+        costUsd: 0,
+        durationMs: this.now().getTime() - started,
+        model,
+        promptTokens: 0,
+        provider: "anthropic",
+        status: "error",
+      });
+      this.logger.warn(
+        JSON.stringify({
+          event: "form_fill_upstream_error",
+          message: error instanceof Error ? error.message : String(error),
+          model,
+          provider: "anthropic",
+        }),
+      );
+      throw new HttpException(
+        "Le modèle n'a pas répondu, réessayez.",
+        HttpStatus.BAD_GATEWAY,
+      );
+    }
+  }
+
+  private async relayOpenRouter(model: string, request: ChatRequest) {
     const started = this.now().getTime();
     const response = await (this.deps.fetchFn ?? ((u, i) => fetch(u, i)))(
       `${this.deps.openRouter.baseUrl}/chat/completions`,
@@ -253,17 +307,21 @@ export class FormFillService {
     } catch {
       // An error page: counted as an error without figures.
     }
-    recordUsage(this.deps.usage, {
+    this.record({
       completionTokens: usage.completion_tokens ?? 0,
       costUsd: usage.cost ?? 0,
       durationMs,
-      feature: "form_fill",
-      fellBack: false,
       model,
       promptTokens: usage.prompt_tokens ?? 0,
       provider: "openrouter",
       status: ok ? "ok" : "error",
     });
+  }
+
+  private record(
+    figures: Omit<Parameters<typeof recordUsage>[1], "feature" | "fellBack">,
+  ) {
+    recordUsage(this.deps.usage, { ...figures, feature: "form_fill", fellBack: false });
   }
 
   private now() {

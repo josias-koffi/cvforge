@@ -17,8 +17,14 @@ export type LlmCall = {
   providerOptions?: { anthropic: { effort: "low" | "medium" } };
 };
 
+/** What building a call needs: the form fill relay has no full chat config. */
+export type LlmProviderConfig = Pick<
+  OpenRouterConfig,
+  "anthropicApiKey" | "apiKey" | "baseUrl" | "enableZdrChat"
+>;
+
 type LlmCallBuilder = (
-  config: OpenRouterConfig,
+  config: LlmProviderConfig,
   model: string,
   options: ChatOptions,
 ) => LlmCall;
@@ -81,7 +87,7 @@ const LLM_CALL_BUILDERS: Record<AiModelProvider, LlmCallBuilder> = {
 };
 
 export function buildLlmCall(
-  config: OpenRouterConfig,
+  config: LlmProviderConfig,
   provider: AiModelProvider,
   model: string,
   options: ChatOptions,
