@@ -21,6 +21,8 @@ const PROFILES: Partial<Record<AiFeature, AnthropicProfile>> = {
   cv_generation: WRITING,
   cv_import: { effort: "low", maxOutputTokens: 8_000 },
   cv_translation: { effort: "low", maxOutputTokens: 16_000 },
+  // One page-agent step: pick the next tool, not write prose.
+  form_fill: EXTRACTION,
   interview_questions: EXTRACTION,
   interview_report: { effort: "medium", maxOutputTokens: 6_000 },
   job_alert_enrich: EXTRACTION,

@@ -13,13 +13,23 @@ import {
   type TestDatabase,
 } from "../../database/testing/test-database";
 import { PgAgentTokensStore } from "../agent-tokens.pg-store";
+import { relayToAnthropic } from "./form-fill.anthropic";
 import {
   FORM_FILL_MAX_CALLS,
   FormFillService,
   PgFormFillStore,
 } from "./form-fill.service";
 
+vi.mock("./form-fill.anthropic", () => ({
+  relayToAnthropic: vi.fn(async () => ({
+    body: { choices: [{ message: { content: "ok", role: "assistant" } }] },
+    completionTokens: 20,
+    promptTokens: 1000,
+  })),
+}));
+
 const EMAIL = "ana@example.com";
+let anthropicApiKey: string | undefined;
 let db: TestDatabase;
 let now: Date;
 let principal: {
@@ -49,6 +59,7 @@ function service() {
     models: { targetFor: async () => target } as never,
     now: () => now,
     openRouter: {
+      anthropicApiKey,
       apiKey: "sk-server",
       baseUrl: "https://openrouter.test/api/v1",
       enableZdrChat: true,
@@ -88,6 +99,8 @@ describe("FormFillService", () => {
     now = new Date("2026-11-26T15:00:00.000Z");
     status = "draft";
     target = null;
+    anthropicApiKey = undefined;
+    vi.mocked(relayToAnthropic).mockClear();
     consumeCredits = vi.fn();
     usage = { record: vi.fn(async () => undefined) };
     fetchFn = vi.fn(
@@ -168,6 +181,51 @@ describe("FormFillService", () => {
       reasoning: { effort: "low" },
       tool_choice: "auto",
     });
+  });
+
+  it("calls Claude directly when the admin picked it for form_fill", async () => {
+    target = { model: "claude-haiku-5-5", provider: "anthropic" };
+    anthropicApiKey = "sk-ant-server";
+    const fills = service();
+    const { fillSessionId } = await fills.start(principal as never, "app-1");
+    const answer = await fills.relay(principal as never, fillSessionId, body);
+
+    expect(fetchFn).not.toHaveBeenCalled();
+    expect(vi.mocked(relayToAnthropic).mock.calls[0]![1]).toBe("claude-haiku-5-5");
+    expect(answer).toMatchObject({ choices: [{ message: { content: "ok" } }] });
+    expect(usage.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        feature: "form_fill",
+        model: "claude-haiku-5-5",
+        provider: "anthropic",
+        status: "ok",
+      }),
+    );
+  });
+
+  it("keeps OpenRouter when Claude is picked but no key is configured", async () => {
+    target = { model: "claude-haiku-5-5", provider: "anthropic" };
+    const fills = service();
+    const { fillSessionId } = await fills.start(principal as never, "app-1");
+    await fills.relay(principal as never, fillSessionId, body);
+
+    expect(relayToAnthropic).not.toHaveBeenCalled();
+    expect(JSON.parse(fetchFn.mock.calls[0]![1].body).model).toBe("openai/gpt-4.1-mini");
+  });
+
+  it("reports a Claude failure as a bad gateway and counts it", async () => {
+    target = { model: "claude-haiku-5-5", provider: "anthropic" };
+    anthropicApiKey = "sk-ant-server";
+    vi.mocked(relayToAnthropic).mockRejectedValueOnce(new Error("overloaded"));
+    const fills = service();
+    const { fillSessionId } = await fills.start(principal as never, "app-1");
+
+    await expect(
+      fills.relay(principal as never, fillSessionId, body),
+    ).rejects.toMatchObject({ status: 502 });
+    expect(usage.record).toHaveBeenCalledWith(
+      expect.objectContaining({ provider: "anthropic", status: "error" }),
+    );
   });
 
   it("stops a session after its time, its calls, or for another account", async () => {
