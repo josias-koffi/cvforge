@@ -43,6 +43,16 @@ const OFFER: OfferContext = {
   title: "Ingénieur Plateforme Senior",
 };
 
+describe("raw offer text", () => {
+  it("never ends on half an emoji (prod 2026-11-30, a 🔥 cut at 2000)", () => {
+    const rawOfferText = `${"x".repeat(1999)}🔥 Opening new countries`;
+    const message = buildGroundedUserMessage(makeProfile(), { ...OFFER, rawOfferText });
+
+    expect(message).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/);
+    expect(message).toContain(`${"x".repeat(1999)}\n`);
+  });
+});
+
 describe("pointers to bring forward (US-127)", () => {
   it("fences them between the offer and the profile, as pointers, not facts", () => {
     const message = buildGroundedUserMessage(makeProfile(), {

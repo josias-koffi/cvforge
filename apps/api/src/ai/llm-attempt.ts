@@ -11,6 +11,7 @@ import { buildLlmCall } from "./llm-model.factory";
 import type { ChatMessage, ChatOptions, LlmTarget } from "./llm-types";
 import type { OpenRouterConfig } from "./openrouter.config";
 import { toLlmRequestError } from "./openrouter.error";
+import { toWellFormedText } from "./well-formed-text";
 
 export type LlmAttemptResult = { text: string; usage: UsageFigures };
 
@@ -52,11 +53,16 @@ export async function runLlmAttempt(
   messages: ChatMessage[],
   options: ChatOptions,
 ): Promise<LlmAttemptResult> {
-  const system = messages
+  // Every call goes through here: one half emoji anywhere fails every provider.
+  const safe = messages.map((message) => ({
+    ...message,
+    content: toWellFormedText(message.content),
+  }));
+  const system = safe
     .filter((message) => message.role === "system")
     .map((message) => message.content)
     .join("\n\n");
-  const conversation = messages.filter(
+  const conversation = safe.filter(
     (message) => message.role !== "system",
   ) as ModelMessage[];
 
