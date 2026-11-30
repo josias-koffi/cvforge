@@ -9,11 +9,14 @@ export type ProfileExperienceEntry = {
 };
 
 export type ProfileEducationEntry = {
+  current?: boolean;
   date?: string;
   description: string;
   degree: string;
+  end?: string;
   honors: string;
   institution: string;
+  start?: string;
   year: string;
 };
 

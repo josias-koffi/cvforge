@@ -6,7 +6,7 @@ import type {
   Locale,
   PromptSafeProfileSections,
 } from "@cvforge/types";
-import { formatPartialDate } from "@cvforge/types";
+import { educationDateFields, formatPartialDate } from "@cvforge/types";
 import { isSourcedTitle, type SourceIndex } from "./source-index";
 import {
   containsTokenSequence,
@@ -78,7 +78,8 @@ export function lockEducation(
       description: match?.description ?? source.description ?? "",
       institution: source.institution,
       mention: source.honors,
-      ...sourceYear(source, locale),
+      // The period picked in the profile wins over whatever the model wrote.
+      ...educationDateFields(source, locale),
     };
   });
 

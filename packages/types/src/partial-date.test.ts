@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   comparePartialDate,
+  educationDateFields,
+  educationDateText,
   formatPartialDate,
   formatPeriod,
   legacyToPartialDate,
@@ -87,5 +89,42 @@ describe("comparePartialDate", () => {
   it("orders chronologically", () => {
     expect(comparePartialDate("2020", "2021-01")).toBeLessThan(0);
     expect(comparePartialDate("2021-05", "2021-02")).toBeGreaterThan(0);
+  });
+});
+
+describe("educationDateText", () => {
+  it("shows the period of a training, ongoing ones as in progress", () => {
+    expect(
+      educationDateText({ start: "2023-09", current: true, year: "" }, "fr"),
+    ).toBe("septembre 2023 – En cours");
+    expect(
+      educationDateText({ start: "2023-09", current: true, year: "" }, "en"),
+    ).toBe("Sep 2023 – In progress");
+    expect(
+      educationDateText({ start: "2019", end: "2021", year: "" }, "fr"),
+    ).toBe("2019 – 2021");
+  });
+
+  it("falls back to the single date, then to the stored text", () => {
+    expect(educationDateText({ date: "2020", year: "x" }, "fr")).toBe("2020");
+    expect(educationDateText({ year: "Promo 2018" }, "fr")).toBe("Promo 2018");
+  });
+});
+
+describe("educationDateFields", () => {
+  it("keeps the period and rewrites year in the document language", () => {
+    expect(
+      educationDateFields({ start: "2023-09", current: true, end: "2025", year: "old" }, "en"),
+    ).toEqual({ current: true, start: "2023-09", year: "Sep 2023 – In progress" });
+  });
+
+  it("keeps a single date or the stored text when no period was picked", () => {
+    expect(educationDateFields({ date: "2020-06", year: "" }, "fr")).toEqual({
+      date: "2020-06",
+      year: "juin 2020",
+    });
+    expect(educationDateFields({ start: "nope", year: " 2018 " }, "fr")).toEqual({
+      year: "2018",
+    });
   });
 });

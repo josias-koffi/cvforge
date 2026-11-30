@@ -111,7 +111,7 @@ export function mergeTranslatedCv(
     education: withOriginalDates(
       sameLengthOr(translated.education, original.education),
       original.education,
-      ["date"],
+      ["date", "start", "end", "current"],
     ),
     experiences: withOriginalDates(
       sameLengthOr(translated.experiences, original.experiences),

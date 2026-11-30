@@ -1,5 +1,5 @@
 import type { CVDocumentContent } from "@cvforge/types";
-import { experienceDateTexts, singleDateText } from "@cvforge/types";
+import { educationDateText, experienceDateTexts, singleDateText } from "@cvforge/types";
 import {
   escapeAttribute,
   escapeHtml,
@@ -113,7 +113,7 @@ export function renderCvPdfHtml(cvContent: CVDocumentContent) {
                           .join(" · "),
                       )}</p>
                     </div>
-                    <p class="date-range">${escapeHtml(singleDateText(education, locale))}</p>
+                    <p class="date-range">${escapeHtml(educationDateText(education, locale))}</p>
                   </div>
                   ${education.description ? `<p>${escapeHtml(education.description)}</p>` : ""}
                 </article>

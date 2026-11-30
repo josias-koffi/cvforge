@@ -162,12 +162,17 @@ export function profileWriteTools(deps: ProfileWriteDeps) {
         education: z
           .array(
             z.object({
+              current: z.boolean().optional().describe("Formation en cours"),
               date: text(20).optional(),
               degree: text(200),
               description: text(2000),
+              end: text(20).optional().describe("AAAA-MM"),
               honors: text(200),
               institution: text(200),
-              year: text(10),
+              start: text(20).optional().describe("AAAA-MM"),
+              year: text(100).describe(
+                "Texte affiché, ex. « 2023 – En cours » ou « 2021 »",
+              ),
             }),
           )
           .max(30)

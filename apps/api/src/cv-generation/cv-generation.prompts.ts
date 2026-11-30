@@ -64,7 +64,7 @@ LANGUES (languages[]) :
 
 FORMATION (education[]) :
 - Les 3 formations les plus récentes uniquement.
-- degree = intitulé, year = date, institution = établissement, description = résumé court si fourni, mention = champ "honors" de la source.
+- degree = intitulé, year = date ou période telle qu'écrite dans la source (ex. « 2023 – En cours »), institution = établissement, description = résumé court si fourni, mention = champ "honors" de la source.
 - Ces champs sont recopiés depuis la source : seule l'orthographe peut être corrigée. N'invente ni établissement, ni année, ni mention.
 
 CERTIFICATIONS (certifications[]) :

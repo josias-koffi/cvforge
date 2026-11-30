@@ -26,7 +26,13 @@ import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { datePatch, periodPatch, type DateSpecKeys, type PeriodSpecKeys } from "@/lib/date-patch"
+import {
+  datePatch,
+  periodLegacyEnd,
+  periodPatch,
+  type DateSpecKeys,
+  type PeriodSpecKeys,
+} from "@/lib/date-patch"
 import { moveItem } from "@/lib/reorder"
 import { cn } from "@/lib/utils"
 
@@ -79,9 +85,17 @@ function ItemSpecField<T extends object>({
 
   if (spec.type === "period") {
     const current = record[spec.currentKey] === true
-    const hasStructured = Boolean(text(spec.key) || text(spec.endKey) || current)
-    const legacyStart = text(spec.legacyStartKey)
-    const legacyEnd = spec.legacyEndKey ? text(spec.legacyEndKey) : ""
+    const hasStructured = Boolean(
+      text(spec.key) || text(spec.endKey) || current || periodLegacyEnd(spec, record)
+    )
+    // Une formation n'avait qu'une date, celle du diplôme : elle se lit en fin.
+    const legacyText = text(spec.legacyStartKey)
+    const legacyStart = spec.legacyDateKey ? "" : legacyText
+    const legacyEnd = spec.legacyEndKey
+      ? text(spec.legacyEndKey)
+      : spec.legacyDateKey
+        ? legacyText
+        : ""
     const change = (part: Parameters<typeof periodPatch>[2]) =>
       onPatch(periodPatch({ ...spec, startKey: spec.key }, record, part, locale))
     return (
@@ -106,7 +120,7 @@ function ItemSpecField<T extends object>({
               label="Fin"
               legacy={hasStructured ? "" : legacyEnd}
               locale={locale}
-              value={text(spec.endKey)}
+              value={text(spec.endKey) || periodLegacyEnd(spec, record)}
               onChange={(end) => change({ end })}
             />
           )}

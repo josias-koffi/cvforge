@@ -47,6 +47,8 @@ const MONTHS: Record<Locale, readonly string[]> = {
 };
 
 const PRESENT_LABEL: Record<Locale, string> = { fr: "Présent", en: "Present" };
+/** Une formation se suit, elle n'« est » pas présente. */
+const IN_PROGRESS_LABEL: Record<Locale, string> = { fr: "En cours", en: "In progress" };
 
 const MONTH_ALIASES: Record<string, number> = {
   janvier: 1,
@@ -257,4 +259,50 @@ export function singleDateText(
   locale: Locale,
 ): string {
   return resolveDateText(entry.date, entry.year, locale);
+}
+
+/**
+ * Date d'une formation : sa période (début, fin ou « en cours ») si elle a été
+ * saisie, sinon l'ancienne date unique ou le texte d'origine.
+ */
+export function educationDateText(
+  entry: PeriodParts & { date?: string; year: string },
+  locale: Locale,
+): string {
+  const hasPeriod = Boolean(entry.start || entry.end || entry.current === true);
+  if (!hasPeriod) return singleDateText(entry, locale);
+
+  const start = formatPartialDate(entry.start, locale);
+  const end = entry.current
+    ? IN_PROGRESS_LABEL[locale]
+    : formatPartialDate(entry.end, locale);
+  if (start && end) return `${start} – ${end}`;
+  return start || end || singleDateText(entry, locale);
+}
+
+/**
+ * Champs de date d'une formation, tels qu'ils partent dans un CV : la période
+ * saisie (début, fin, en cours) si elle existe, avec `year` réécrit dans la
+ * langue du document pour les lecteurs qui ne regardent que lui ; sinon
+ * l'ancienne date unique, sinon le texte d'origine.
+ */
+export function educationDateFields(
+  entry: { current?: unknown; date?: unknown; end?: unknown; start?: unknown; year?: unknown },
+  locale: Locale,
+): { current?: boolean; date?: string; end?: string; start?: string; year: string } {
+  const start = isPartialDate(entry.start) ? entry.start : undefined;
+  const current = entry.current === true;
+  const end = !current && isPartialDate(entry.end) ? entry.end : undefined;
+  const date = isPartialDate(entry.date) ? entry.date : undefined;
+  const year = typeof entry.year === "string" ? entry.year.trim() : "";
+
+  if (start || end || current) {
+    return {
+      ...(current ? { current } : {}),
+      ...(end ? { end } : {}),
+      ...(start ? { start } : {}),
+      year: educationDateText({ current, end, start, year }, locale),
+    };
+  }
+  return date ? { date, year: formatPartialDate(date, locale) } : { year };
 }
