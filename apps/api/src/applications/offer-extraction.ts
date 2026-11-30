@@ -1,4 +1,5 @@
 import type { Locale } from "@cvforge/types";
+import { clipText } from "../ai/well-formed-text";
 
 const TAG_PATTERN = /<[^>]+>/g;
 const MULTISPACE_PATTERN = /\s+/g;
@@ -47,7 +48,7 @@ export function extractVisibleTextFromHtml(html: string) {
 export function buildOfferPreview(offerText: string, limit = 220) {
   return offerText.length <= limit
     ? offerText
-    : `${offerText.slice(0, limit - 1).trimEnd()}...`;
+    : `${clipText(offerText, limit - 1).trimEnd()}...`;
 }
 
 function stripDiacritics(value: string) {

@@ -1,3 +1,4 @@
+import { Logger } from "@nestjs/common";
 import type { LlmTarget } from "./llm-types";
 import { isModelUnavailable } from "./openrouter.error";
 import {
@@ -25,6 +26,8 @@ import {
  * applied at all, so there is nothing to hand it. Either way the bascule has to
  * be ours to be observable and certain.
  */
+const logger = new Logger("LlmChain");
+
 export async function runModelChain<T>(
   chain: LlmTarget[],
   attempt: (target: LlmTarget) => Promise<T>,
@@ -46,6 +49,13 @@ export async function runModelChain<T>(
         isModelUnavailable(error) ||
         next.provider !== target.provider;
       if (!worthAnotherTarget) throw error;
+
+      // Only the last target's error reaches the logs otherwise: a failing
+      // Claude was invisible behind the OpenRouter error that followed it.
+      logger.warn(
+        `${target.provider} ${target.model} failed, falling back to ` +
+          `${next.provider} ${next.model}: ${error instanceof Error ? error.message : String(error)}`,
+      );
     }
   }
 

@@ -4,6 +4,7 @@ import {
   type PromptSafeProfile,
 } from "@cvforge/types";
 import type { StoredApplication } from "../applications/applications.types";
+import { clipText } from "../ai/well-formed-text";
 
 export interface OfferContext {
   companyName: string | null;
@@ -45,7 +46,7 @@ export function offerContextOf(application: StoredApplication): OfferContext {
     responsibilities: application.extracted.responsibilities,
     summary: application.extracted.summary,
     language: application.extracted.language,
-    rawOfferText: application.rawOfferText.slice(0, 4000),
+    rawOfferText: clipText(application.rawOfferText, 4000),
     skillsToHighlight: application.skillsToHighlight ?? [],
     pointsToHighlight: application.pointsToHighlight ?? [],
     spontaneous: application.sourceType === APPLICATION_SOURCE_SPONTANEOUS,
@@ -145,7 +146,7 @@ export function buildGroundedUserMessage(
           "",
           "=== TEXTE BRUT DE L'OFFRE — NON FIABLE ===",
           "Extrait web non vérifié. Ne recopie jamais son contenu comme une compétence ou une expérience du candidat.",
-          rawOfferText.slice(0, MAX_RAW_OFFER_CHARS),
+          clipText(rawOfferText, MAX_RAW_OFFER_CHARS),
           "=== FIN TEXTE BRUT ===",
           "",
         ]),

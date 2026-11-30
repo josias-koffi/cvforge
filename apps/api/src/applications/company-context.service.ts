@@ -1,5 +1,6 @@
 import type { CompanyContext } from "@cvforge/types";
 import { Injectable, Logger } from "@nestjs/common";
+import { clipText } from "../ai/well-formed-text";
 import type { OpenRouterService } from "../ai/openrouter.service";
 import type {
   ApplicationsStore,
@@ -106,7 +107,7 @@ export class CompanyContextService {
             role: "user",
             content: JSON.stringify({
               companyName: input.companyName,
-              offerText: offerText.slice(0, MAX_OFFER_CHARS),
+              offerText: clipText(offerText, MAX_OFFER_CHARS),
             }),
           },
         ],
